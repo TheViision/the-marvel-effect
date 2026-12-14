@@ -2,13 +2,9 @@
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
-const {months, sales, films, models} = projectData;
-const defaults = ["Spider-Man", "Avengers"];
-const colors = {"Spider-Man":"#dc3044", "Avengers":"#1769be"};
-const accents = ["#008477", "#8a4ab0", "#b25f0e", "#355694", "#a3285e"];
+const {months, sales, films, models, colors, paths, winners, windows} = projectData;
+const defaults = $$("#selected button").map(b => b.dataset.series);
 const metricName = {revenue:"Revenue", units:"Estimated units sold"};
-const sum = values => values.reduce((total, n) => total + n, 0);
-const order = metric => Object.keys(sales).sort((a,b) => sum(sales[b][metric]) - sum(sales[a][metric]));
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 const signed = n => (n < 0 ? "−" : "+") + money(Math.abs(n));
 function short(n, dollars=true, precision=1) {
@@ -24,7 +20,7 @@ const svg = $(".series");
 const tooltip = $(".tooltip");
 let selected = [...defaults];
 let metric = "revenue";
-let showOthers = true;
+
 let currentIndex = -1;
 let layout;
 
@@ -37,30 +33,30 @@ for (let year = 2012; year <= 2019; year++) {
     if (month <= months.at(-1)) timeline.push({month, index:months.indexOf(month)});
   }
 }
-function pathFor(values, dates, x, y) {
-  let pen = "M", path = "";
-  dates.forEach(({index}, i) => {
-    if (index < 0) { pen = "M"; return; }
-    path += `${pen}${x(i).toFixed(2)},${y(values[index]).toFixed(2)}`;
-    pen = "L";
-  });
-  return path;
-}
-function ink(name) {
-  return colors[name] || accents[selected.filter(n => !colors[n]).indexOf(name)];
-}
+function ink(name) { return colors[name]; }
 function legend() {
-  $("#selected").innerHTML = selected.map(name => `<button style="--color:${ink(name)}"
-    title="Edit comparison" aria-label="${name}, edit comparison">${name}</button>`).join("");
-  $("#context").textContent = `${15 - selected.length} other characters`;
-  $("#context").setAttribute("aria-pressed", showOthers);
+  const all = selected.length === defaults.length;
+  $("#selection-info").textContent = all ? "All 15 characters · Select a name to focus" : selected.length + " of 15 visible";
+  $("#context").hidden = all;
+  $("#context").textContent = "Show all 15";
   $$("[data-metric]").forEach(b => b.setAttribute("aria-pressed", b.dataset.metric === metric));
-  $$("#selected button").forEach((button, index) => {
-    button.onclick = openComparison;
-    button.onpointerenter = () => emphasize(selected[index]);
-    button.onpointerleave = () => emphasize(null);
-  });
+  $$("#selected button").forEach(b => b.setAttribute("aria-pressed",selected.includes(b.dataset.series)));
 }
+$$("#selected button").forEach(button => {
+  const name = button.dataset.series;
+  button.onclick = () => {
+    if (selected.length === defaults.length) selected = [name];
+    else if (selected.includes(name)) {
+      selected = selected.length === 1 ? [...defaults] : selected.filter(n => n !== name);
+    } else selected = defaults.filter(n => n === name || selected.includes(n));
+    legend();
+    drawChart();
+  };
+  button.onpointerenter = () => { if(selected.includes(name)) emphasize(name); };
+  button.onpointerleave = () => emphasize(null);
+  button.onfocus = button.onpointerenter;
+  button.onblur = button.onpointerleave;
+});
 function emphasize(name) {
   $$(".series-line").forEach(line => {
     line.style.opacity = !name || line.dataset.name === name ? 1 : .14;
@@ -74,8 +70,7 @@ function drawChart() {
   const compact = width < 620;
   const year = $("#year").value;
   const dates = timeline.filter(d => d.month.startsWith(year));
-  const other = showOthers ? Object.keys(sales).filter(name => !selected.includes(name)) : [];
-  const names = [...other, ...selected.toReversed()];
+  const names = selected.slice().reverse();
   const max = Math.max(...names.flatMap(name => dates.map(d => sales[name][metric][d.index] || 0)));
   const step = [1,10,100,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000]
     .find(s => max <= s*5);
@@ -84,7 +79,7 @@ function drawChart() {
   const top = 18, floor = height - 35;
   const x = i => left + (right-left) * i/(dates.length-1);
   const y = value => floor - (floor-top) * value/(ticks*step);
-  layout = {dates, x, y, top, floor, left, right, width, height, other};
+  layout = {dates, x, y, top, floor, left, right, width, height};
   const pieces = [];
   for (let j=0; j<=ticks; j++) {
     const yp = y(j*step);
@@ -98,11 +93,14 @@ function drawChart() {
     pieces.push(`<text class="tick" x="${x(i)}" y="${floor+24}" text-anchor="middle">${label}</text>`);
   });
   for (const name of names) {
-    const focus = selected.includes(name);
-    const path = pathFor(sales[name][metric], dates, x, y);
+    // R creates each path in month/value coordinates. Only the viewport changes.
+    const path = paths[name][metric][year || "all"];
+    const scaleX = (right-left)/(dates.length-1);
+    const scaleY = (top-floor)/(ticks*step);
     pieces.push(`<path class="series-line" data-name="${name}" d="${path}"
-      stroke="${focus ? ink(name) : "#c4c7ce"}" stroke-opacity="${focus ? 1 : .7}"
-      stroke-width="${focus ? (compact ? 2 : 2.7) : 1.15}"/>`);
+      transform="translate(${left},${floor}) scale(${scaleX},${scaleY})"
+      vector-effect="non-scaling-stroke" stroke="${ink(name)}"
+      stroke-width="${compact ? 1.8 : 2.3}"/>`);
   }
   if (!max) pieces.push(`<text x="${(left+right)/2}" y="${y(1.5)}" text-anchor="middle" class="halo">No sales recorded in ${year}</text>`);
   if ($("#releases").checked) pieces.push(releaseMarks(year));
@@ -152,27 +150,33 @@ function releaseMarks(year) {
   return marks;
 }
 function inspect(i, pointerY) {
-  const {dates, x, y, top, floor, width, other} = layout;
+  const {dates, x, y, top, floor, width} = layout;
   currentIndex = i;
   const {month,index} = dates[i];
   const cx = x(i);
   const film = filmByMonth.get(month);
   const value = name => sales[name][metric][index];
-  const names = [...selected];
-  const closest = other.find(n => Math.abs(y(value(n))-pointerY) < 5);
-  if (closest && !names.some(n => Math.abs(y(value(n))-pointerY)<6)) names.push(closest);
+  // Put the nearest line first. Keep every series available to keyboard users.
+  const names = selected.slice().sort((a,b)=>value(b)-value(a));
+  const nearest = Number.isFinite(pointerY) && index >= 0
+    ? names.reduce((a,b)=>Math.abs(y(value(a))-pointerY) <= Math.abs(y(value(b))-pointerY) ? a : b)
+    : null;
+  if(nearest) names.unshift(...names.splice(names.indexOf(nearest),1));
+  const mobile = width < 540 && names.length > 6 && nearest;
+  const visible = mobile ? names.slice(0,4) : names;
   let tip = `<strong>${displayMonth(month)}</strong>`;
   let marks = `<path d="M${cx},${top}V${floor}" stroke="#444" stroke-width="1"/>`;
   if (index === -1) tip += "No data reported";
-  else for (const name of names) {
-    const color = ink(name) || "#646970";
+  else for (const name of visible) {
+    const color = ink(name);
     const number = metric === "revenue" ? money(value(name)) : value(name).toLocaleString("en-US");
-    tip += `<div class="row"><span class="key" style="--color:${color}">${name}</span> <b>${number}</b></div>`;
-    marks += `<circle cx="${cx}" cy="${y(value(name))}" r="5" fill="${color}" stroke="white" stroke-width="2"/>`;
+    tip += `<div class="row ${name===nearest ? "nearest" : ""}"><span class="key" style="--color:${color}">${name}</span> <b>${number}</b></div>`;
+    marks += `<circle cx="${cx}" cy="${y(value(name))}" r="${name===nearest?5:3.3}" fill="${color}" stroke="white" stroke-width="2"/>`;
   }
   if (film && $("#releases").checked && selected.includes(film.character)) {
     tip += `<div class="film-note">${film.title} released</div>`;
   }
+  if(mobile) tip += `<div class="touch-note">Closest line and top sellers</div>`;
   $("#crosshair").innerHTML = marks;
   tooltip.innerHTML = tip;
   tooltip.hidden = false;
@@ -210,7 +214,7 @@ document.addEventListener("pointerdown", e => { if (!chart.contains(e.target)) h
 $("#year").onchange = drawChart;
 $("#releases").onchange = drawChart;
 $("#context").onclick = () => {
-  showOthers = !showOthers;
+  selected = [...defaults];
   legend();
   drawChart();
 };
@@ -221,14 +225,14 @@ $$("[data-metric]").forEach(b => b.onclick = () => {
 });
 const compare = $("#compare-dialog");
 function choices(names) {
-  $("#choices").innerHTML = order("revenue").map(name =>
-    `<label><input type="checkbox" value="${name}" ${names.includes(name) ? "checked":""}>${name}</label>`
+  $("#choices").innerHTML = defaults.map(name =>
+    `<label style="--color:${colors[name]}"><input type="checkbox" value="${name}" ${names.includes(name) ? "checked":""}>${name}</label>`
   ).join("");
   limitChoices();
 }
 function limitChoices() {
   const count = $$("#choices :checked").length;
-  $$("#choices input").forEach(input => input.disabled = !input.checked && count >= 5);
+  $("#count").textContent = count + " of 15 selected";
   $("#apply").disabled = !count;
 }
 function openComparison() {
@@ -238,9 +242,10 @@ function openComparison() {
 $("#compare").onclick = openComparison;
 $("#choices").onchange = limitChoices;
 $("#defaults").onclick = () => choices(defaults);
+$("#clear-choices").onclick = () => choices([]);
 $("#apply").onclick = () => {
   selected = $$("#choices :checked").map(input => input.value);
-  showOthers = selected.join() === defaults.join();
+
   compare.close();
   legend();
   drawChart();
@@ -284,25 +289,15 @@ function disclosure(button, expanded, text) {
   button.setAttribute("aria-expanded", expanded);
   button.firstChild.textContent = (expanded ? "Show fewer" : text) + " ";
 }
+const rankRows = {
+  revenue: Array.from($("#leaders").children),
+  units: Array.from($("#unit-ranks").content.children)
+};
 function rankings() {
   const key = $("#rank-metric").value;
   const all = $("#view-all").getAttribute("aria-expanded") === "true";
-  const names = order(key);
-  const max = sum(sales[names[0]][key]);
   $("#rank-heading").textContent = key === "revenue" ? "Total revenue" : "Total units";
-  $("#leaders").innerHTML = names.slice(0, all ? 15 : 5).map((name, i) => {
-    const values = sales[name][key];
-    const total = sum(values), peak = Math.max(...values);
-    const path = pathFor(values, timeline, j => 180*j/(timeline.length-1), n => 34-30*n/peak);
-    const exact = key === "revenue" ? money(total) : total.toLocaleString("en-US");
-    return `<li><button style="--color:${colors[name] || "#818a95"};--size:${total/max*100}%"
-      data-character="${name}" title="${name} · ${exact}" aria-label="Explore ${name}, ${exact}">
-      <span><em>${i+1}</em>${name}</span>
-      <svg viewBox="0 0 180 37" preserveAspectRatio="none" aria-hidden="true">
-        <path d="${path}" vector-effect="non-scaling-stroke"/></svg>
-      <span class="bar"></span><b>${short(total,key === "revenue",2)}</b>
-    </button></li>`;
-  }).join("");
+  $("#leaders").replaceChildren(...rankRows[key].slice(0, all ? 15 : 5));
 }
 $("#leaders").onclick = e => {
   const row = e.target.closest("button");
@@ -311,12 +306,12 @@ $("#leaders").onclick = e => {
 function focusSeries(name, key, date) {
   selected = [name];
   metric = key;
-  showOthers = false;
+
   $("#year").value = date ? date.slice(0,4) : "";
   if (date) $("#releases").checked = true;
   legend();
   drawChart();
-  $("#sales").scrollIntoView();
+  $("#chart-home").scrollIntoView();
   chart.focus({preventScroll:true});
   if (date) inspect(layout.dates.findIndex(d => d.month === date.slice(0,7)));
 }
@@ -329,26 +324,8 @@ $("#view-all").onclick = function() {
 };
 rankings();
 
-// A common zero line keeps the three estimates and intervals comparable.
-const position = n => (n + 1600000) / 2600000 * 100;
-function renderEffects() {
-  const ticks = [-1500000,-1000000,-500000,0,500000,1000000];
-  const guides = ticks.map(n => `<i class="guide ${n===0?"zero":""}" style="left:${position(n)}%">
-    <span>${n<0?"−":""}${short(Math.abs(n))}</span></i>`).join("");
-  $("#effects").innerHTML = `<div class="effect-axis" aria-hidden="true">${guides}</div>` +
-    models.map(({date,estimate,se}, i) => {
-      const film = filmByMonth.get(date.slice(0,7));
-      const lower = estimate-1.96*se, upper = estimate+1.96*se;
-      return `<button class="effect" style="--color:${colors[film.character]}" aria-controls="detail"
-        aria-label="${film.title}, ${signed(estimate)}, interval ${signed(lower)} to ${signed(upper)}">
-        <span>${film.title}<small>${displayMonth(date)}</small></span>
-        <span class="track"><span class="interval" style="left:${position(lower)}%;width:${position(upper)-position(lower)}%"></span></span>
-        <b>${signed(estimate)}</b>
-      </button>`;
-    }).join("");
-  $$(".effect").forEach((button,i) => button.onclick = () => showModel(i));
-  showModel(1);
-}
+// R laid out the estimates and their confidence intervals.
+$$(".effect").forEach((button,i) => button.onclick = () => showModel(i));
 function showModel(index) {
   $$(".effect").forEach((button,i) => button.setAttribute("aria-pressed", index===i));
   const m = models[index];
@@ -362,30 +339,24 @@ function showModel(index) {
       <thead><tr><th scope="col">Monthly mean</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
       <tbody>${row(film.character,m.before,m.after)}${row("Others",m.comparisonBefore,m.comparisonAfter)}</tbody>
     </table>
-    <p class="model-meta">${m.n} observations &nbsp; · &nbsp; R² = ${m.r2} &nbsp; · &nbsp; Standard error ${money(m.se)}</p>`;
+    <p class="model-meta">${m.n} observations &nbsp; · &nbsp; R² = ${m.r2.toFixed(3)} &nbsp; · &nbsp; Standard error ${money(m.se)}</p>`;
 }
-renderEffects();
+showModel(1);
 
 const franchiseSelect = $("#franchise");
 const moreFilms = $("#more-films");
 for (const name of Array.from(new Set(films.map(f => f.character))).sort()) {
   franchiseSelect.add(new Option(name,name));
 }
+const filmRows = Array.from($("#films").children);
 function filmChart() {
   const franchise = franchiseSelect.value;
-  const list = films.filter(f => !franchise || f.character === franchise);
-  if ($("#film-sort").value === "gross") list.sort((a,b) => b.gross-a.gross);
+  const list = filmRows.filter(row=>!franchise || row.dataset.franchise === franchise);
+  if ($("#film-sort").value === "date") list.sort((a,b)=>a.dataset.order.localeCompare(b.dataset.order));
   const all = moreFilms.getAttribute("aria-expanded") === "true";
   moreFilms.hidden = list.length <= 7;
-  const highest = Math.max(...films.map(f => f.gross));
-  $("#films").innerHTML = list.slice(0,all ? list.length : 7).map(f =>
-    `<li class="film-row" style="--color:${colors[f.character] || "#818a95"};--size:${f.gross/highest*100}%"
-       title="${f.title} · ${money(f.gross)}">
-      ${months.includes(f.date.slice(0,7))
-        ? `<button data-date="${f.date}">${f.title}</button>` : `<span>${f.title}</span>`}
-      <time datetime="${f.date}">${f.date.slice(0,4)}</time>
-      <span class="bar"></span><b>${short(f.gross,true,2)}</b>
-    </li>`).join("");
+  $("#films").replaceChildren(...list.slice(0,all ? list.length : 7));
+  $(".films-card .chart-help").hidden = !list.some(row => row.querySelector("button"));
 }
 $("#films").onclick = e => {
   const date = e.target.dataset.date;
@@ -429,4 +400,3 @@ function readingProgress() {
 }
 window.addEventListener("scroll",readingProgress,{passive:true});
 new ResizeObserver(readingProgress).observe(document.body);
-

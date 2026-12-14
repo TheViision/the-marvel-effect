@@ -1,0 +1,117 @@
+---
+title: "The Marvel Effect"
+subtitle: "R code, figures and model results"
+author: "Jihad Jammal"
+output:
+  html_document:
+    theme: null
+    mathjax: null
+    self_contained: true
+    css: R/notebook.css
+    highlight: textmate
+    toc: false
+---
+
+```{r notebook-setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      fig.width = 9, fig.height = 4, dev = "svglite")
+knitr::read_chunk("analysis.R")
+```
+
+[← Interactive story](index.html) · [Analysis script](analysis.R) · [Sales CSV](comic-sales.csv) · [Film CSV](films.csv) · [Original R report](report.html)
+
+The 2023 study asked whether a Marvel Cinematic Universe (MCU) release coincided with higher comic revenue for the featured character. This reconstruction starts from the monthly series in the archived Plotly charts and checks the original regression tables.
+
+[Data](#data) · [Calendar](#calendar) · [Trends](#trends) · [Release windows](#windows) · [Regression](#regression) · [Films](#films)
+
+## Data and color key {#data}
+
+Save the two CSVs next to the R script to run it on its own. The full project also contains an importer for the original HTML archive. The raw issue records and original cleaning script were unavailable.
+
+```{r packages}
+```
+
+```{r read-data}
+```
+
+The original charts used a cycle of ten colors. The last five series use a separate shade of their original color so their identities stay distinct when all 15 lines are visible.
+
+```{r palette}
+```
+
+## Monthly leaders {#calendar}
+
+Rank the 15 groups within each month and metric. A win reflects first place regardless of the size of the lead.
+
+```{r leaders}
+```
+
+```{r calendar-plot}
+```
+
+```{r show-leader_plot, echo=FALSE, fig.height=4, fig.alt="The Avengers led most months early in the study and Spider-Man led most later months."}
+leader_plot
+```
+
+## All 15 characters {#trends}
+
+The interactive timeline uses a common vertical scale. Here each panel has its own scale to make changes within smaller series visible. The gap in March 2017 represents an unobserved month.
+
+```{r trajectories}
+```
+
+```{r show-trends_plot, echo=FALSE, fig.height=9, fig.alt="Monthly comic revenues for all fifteen character groups on individual vertical scales."}
+trends_plot
+```
+
+## How the window changes the answer {#windows}
+
+Compare the month of release with the prior month, then three months on each side, then every recorded month on each side. The release month always starts the second period. Count the zeroes here.
+
+```{r windows}
+```
+
+```{r windows-plot}
+```
+
+```{r show-arrows_plot, echo=FALSE, fig.height=3.5, fig.alt="Spider-Man shows a gain only over the full period. Both Avengers comparisons show declines across all three periods."}
+arrows_plot
+```
+
+## Difference-in-differences {#regression}
+
+Use the featured character as the treatment group and pool the remaining 14 in the comparison group. The interaction coefficient measures the change in the gap between the groups. The 929 positive-revenue observations reproduce the archived tables.
+
+```{r regression}
+```
+
+```{r estimates}
+```
+
+```{r results, echo=FALSE}
+knitr::kable(estimates |> select(title, n, estimate, se, r2),
+             col.names = c("Film", "N", "Change ($)", "SE ($)", "R²"),
+             digits = c(0,0,0,0,3), format.args = list(big.mark = ","))
+```
+
+```{r estimates-plot}
+```
+
+```{r show-model_plot, echo=FALSE, fig.height=3.5, fig.alt="Relative monthly revenue rose for Homecoming and fell for Age of Ultron and Endgame."}
+model_plot
+```
+
+The estimates require comparable underlying trends to support a causal reading. New titles, marketing and other films can change those trends. Conventional OLS intervals may understate uncertainty when sales are correlated across months. Only five observations follow the Endgame cutoff for the Avengers, including its premiere month.
+
+## Worldwide box office {#films}
+
+The archive contains 25 films from 2008 to 2022. The reported grosses reflect the study’s snapshot, and 16 premieres fall within the comic sales period.
+
+```{r films-plot}
+```
+
+```{r show-box_office_plot, echo=FALSE, fig.height=7.6, fig.alt="Endgame and Infinity War had the two highest worldwide grosses in the study."}
+box_office_plot
+```
+
+[Back to the story](index.html)

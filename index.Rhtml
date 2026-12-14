@@ -1,0 +1,246 @@
+<!doctype html>
+<!-- Generated with knitr from index.Rhtml. Rebuild with Rscript build.R. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>The Marvel Effect | Jihad Jammal</title>
+  <meta name="author" content="Jihad Jammal">
+  <meta property="og:title" content="The Marvel Effect">
+  <meta property="og:type" content="article">
+  <meta property="og:description" content="Do Marvel movies sell more comics? Compare 91 months of sales and see how three MCU releases played out on comic book shelves.">
+  <meta name="description" content="Did Marvel films boost comic sales? Explore monthly sales for 15 characters and compare three MCU releases in Jihad Jammal’s interactive study.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="story.js" defer></script>
+</head>
+<body id="overview">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7A11.5 11.5 0 0 0 8.36 23.1c.58.11.79-.25.79-.56V20.4c-3.21.69-3.89-1.36-3.89-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.09 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.3-5.25-1.29-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.07 0 0 .97-.31 3.17 1.18 1.84-.51 3.88-.51 5.76 0 2.2-1.49 3.17-1.18 3.17-1.18.62 1.6.23 2.78.11 3.07.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.27 5.69.42.36.79 1.06.79 2.14v3.15c0 .31.21.68.79.56A11.5 11.5 0 0 0 12 .7Z"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5m-14 5v5h18v-5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+  </svg>
+  <a class="skip" href="#windows">Skip to release comparisons</a>
+  <header>
+    <div class="wrap navbar">
+      <a href="#overview" class="brand" aria-label="The Marvel Effect home"><img alt="" src="assets/mark.svg" width="34" height="31">The Marvel Effect</a>
+      <nav aria-label="Sections" id="nav">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#windows">Premieres</a>
+        <a href="#sales">Sales</a>
+        <a href="#impact">Film impact</a>
+        <a href="#box-office">Box office</a>
+        <a href="#methodology">Methodology</a>
+      </nav>
+      <div class="project-links">
+      <a class="r-nav" href="analysis.html">R analysis <svg><use href="#external"/></svg></a>
+      <a class="repo" href="https://github.com/TheViision" target="_blank" rel="noopener" aria-label="View Jihad on GitHub (opens in a new tab)"><svg><use href="#github"/></svg><span>GitHub</span><svg><use href="#external"/></svg></a>
+      </div>
+      <button class="icon menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><svg><use href="#menu"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <div class="wrap">
+        <figure class="month-leaders" aria-labelledby="lead-label">
+          <figcaption id="lead-label">Who led comic sales each month?</figcaption>
+          <div class="choice" role="group" aria-label="Rank monthly sales by">
+            <button data-lead="revenue" aria-pressed="true">Revenue</button>
+            <button data-lead="units" aria-pressed="false">Units sold</button>
+          </div>
+          <div class="month-plot">
+            <div id="month-matrix" role="group" aria-label="Monthly leaders by year. Use arrow keys to explore the months." aria-describedby="matrix-note"><!--rinline calendar_html() --></div>
+            <div id="month-float" role="tooltip" hidden></div>
+          </div>
+          <div id="month-totals" aria-live="polite"></div>
+          <p id="matrix-note">One dot per month through August 2019. The empty circle marks March 2017, when data is missing.</p>
+        </figure>
+        <h1 id="headline">Do Marvel Movies Sell More Comics?</h1>
+        <div class="metadata">By <strong>Jihad Jammal</strong><span>March 2023</span><span><a href="analysis.html">Built with R</a></span></div>
+      </div>
+    </section>
+    <div class="wrap content">
+      <noscript>Enable JavaScript to use the charts or <a href="report.html">read the original report</a>.</noscript>
+      <p class="intro lead-text">Spider-Man topped the comic revenue rankings in <strong><!--rinline sum(tail(subset(leaders, metric=="revenue" & month < cases$release[2])$character,24) == "Spider-Man") --> of the 24 recorded months</strong> before <em>Homecoming</em>. Did the film give his comics another boost?</p>
+
+      <section class="chapter windows" id="windows" aria-labelledby="windows-title">
+        <h2 id="windows-title">The answer depends on when you look</h2>
+        <p class="intro">Comic revenue fell in the opening month of all three films. Over a longer stretch, Spider-Man pulled ahead.</p>
+        <figure class="window-figure" aria-labelledby="window-title">
+          <figcaption id="window-title">Change in average monthly comic revenue</figcaption>
+          <div class="choice periods" role="group" aria-label="Months to compare on each side of the release">
+            <button data-window="1" aria-pressed="true">1 month</button>
+            <button data-window="3" aria-pressed="false">3 months</button>
+            <button data-window="0" aria-pressed="false">Full study</button>
+          </div>
+          <div class="swing">
+            <div class="swing-labels" aria-hidden="true"><span>Lower sales</span><span>No change</span><span>Higher sales</span></div>
+            <div class="swing-grid">
+              <div class="rules" aria-hidden="true"></div>
+              <div id="arrows" aria-live="polite"></div>
+            </div>
+          </div>
+          <p class="note"><span id="window-note"></span> <a href="analysis.html#windows">View R code</a></p>
+          <details class="window-table">
+            <summary>See the before and after figures<svg><use href="#plus"/></svg></summary>
+            <table>
+              <thead><tr><th scope="col">Film</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+              <tbody id="window-data"></tbody>
+            </table>
+          </details>
+        </figure>
+        <p id="window-insight" class="intro" aria-live="polite"></p>
+      </section>
+
+      <section class="dashboard" id="sales" aria-label="Sales explorer">
+        <h2 class="narrative-title">Sales peaked far from opening night</h2>
+        <p class="intro">Spider-Man comics earned <strong>$4.66 million in May 2018</strong>, ten months after <em>Homecoming</em>. Avengers comics reached their own high in October 2012, well before either of the sequels in this comparison.</p>
+        <div id="chart-home">
+          <article class="card sales-card" id="sales-card" aria-labelledby="chart-title">
+            <div class="card-head">
+              <h2 id="chart-title">Monthly comic book sales</h2>
+              <div class="tools">
+                <div class="segments" role="group" aria-label="Sales metric">
+                  <button data-metric="revenue" aria-pressed="true">Revenue</button>
+                  <button data-metric="units" aria-pressed="false">Units sold</button>
+                </div>
+                <button id="compare" class="small-btn"><svg><use href="#plus"/></svg>Compare</button>
+                <button class="icon" id="expand-chart" aria-label="Expand chart" title="Expand chart"><svg><use href="#expand"/></svg></button>
+              </div>
+            </div>
+            <div class="key-row">
+              <p id="selection-info" aria-live="polite"></p>
+              <button id="context" type="button">Show all 15</button>
+            </div>
+            <div class="legend" role="group" aria-label="Visible characters">
+              <div id="selected"><!--rinline legend_html() --></div>
+
+            </div>
+            <div id="plot" class="plot" role="group" aria-label="Monthly comic sales. Use the left and right arrows to explore each month." tabindex="0">
+              <svg class="series" role="img" aria-labelledby="chart-title chart-summary"></svg>
+              <div class="tooltip" hidden></div>
+            </div>
+            <p id="chart-summary" class="hidden-text" aria-live="polite"></p>
+            <p id="readout" class="hidden-text" aria-live="polite"></p>
+            <div class="chart-footer">
+              <label class="switch"><input type="checkbox" id="releases" checked><i></i>Film releases</label>
+              <label class="select"><select id="year" aria-label="Chart year"><option value="">All years</option></select><svg><use href="#down"/></svg></label>
+              <a class="icon" href="comic-sales.csv" download title="Download all monthly sales (CSV)" aria-label="Download all monthly sales (CSV)"><svg><use href="#download"/></svg></a>
+            </div>
+          </article>
+        </div>
+        <p class="note">Data from Comichron and The Numbers. The gap in March 2017 marks the one missing month. <a href="analysis.html#trends">View R code</a></p>
+        <details class="panels">
+          <summary>See each character’s revenue separately <span>ggplot2 <svg><use href="#plus"/></svg></span></summary>
+          <p class="chart-help">Each panel uses its own vertical scale to show the pattern within one series. Use the chart above to compare dollar amounts.</p>
+          <picture>
+            <source media="(max-width:650px)" srcset="character-trends-mobile.svg">
+            <img loading="lazy" src="character-trends.svg" alt="Monthly revenue trends in 15 separate plots from 2012 to 2019. Spider-Man and Avengers lead in total revenue.">
+          </picture>
+        </details>
+      </section>
+      <section class="chapter" id="characters">
+        <h2>Two names dominated the shelves</h2>
+        <p class="intro">Spider-Man and the Avengers accounted for <!--rinline sprintf("%.0f%%",100*sum(head(rankings$total,2))/sum(rankings$total[rankings$metric=="revenue"])) --> of the revenue across all 15 series. Even the Hulk, in third place, brought in less than a quarter of the Avengers’ total.</p>
+        <article class="card ranks" aria-labelledby="ranking-title">
+          <div class="card-head">
+            <h2 id="ranking-title">Sales by character, 2012–19</h2>
+            <label class="select"><select aria-label="Rank characters by" id="rank-metric"><option value="revenue">Revenue</option><option value="units">Units sold</option></select><svg><use href="#down"/></svg></label>
+          </div>
+          <p class="chart-help"><span class="trend-help">Each trend uses its own scale.</span> Select a character to explore its monthly sales above.</p>
+          <div class="rank-head"><span>Character</span><span>Monthly trend</span><span id="rank-heading">Total revenue</span></div>
+          <ol id="leaders" class="ranking" aria-live="polite">
+            <!--rinline rank_html("revenue") -->
+          </ol>
+          <template id="unit-ranks"><!--rinline rank_html("units") --></template>
+          <button id="view-all" class="all-btn" aria-expanded="false">View all 15 characters <svg><use href="#down"/></svg></button>
+        </article>
+      </section>
+
+      <section class="chapter" id="impact">
+        <h2>How did the other characters fare?</h2>
+        <p class="intro">Spider-Man comics earned about $508,000 more per month after <em>Homecoming</em> across the full study. Other characters averaged $63,000 less. That gives Spider-Man a <strong>relative gain of $571,000</strong> per month.</p>
+        <div class="card impact-card">
+          <div class="effect-chart">
+            <h3>Monthly revenue change relative to other characters</h3>
+            <p>Dots show the estimates and lines show 95% confidence intervals. Select a film to see the calculation.</p>
+            <div id="effects" role="group" aria-label="Choose a film comparison"><!--rinline effect_html() --></div>
+          </div>
+          <div class="detail" id="detail" aria-live="polite"></div>
+        </div>
+        <p class="note">These estimates use only positive-revenue records, so the Avengers averages differ from the charts above. These comparisons cannot establish cause and effect. <a href="analysis.html#regression">Inspect the R models <svg><use href="#arrow"/></svg></a></p>
+      </section>
+
+      <section class="chapter" id="box-office">
+        <h2>The biggest film had no matching sales boom</h2>
+        <p class="intro"><em>Endgame</em> earned $2.8 billion worldwide, more than any other movie in the sample. In the five months starting with its release, Avengers comics lost about $701,000 a month relative to the other characters.</p>
+        <div class="card films-card">
+          <div class="card-head">
+            <h3>Worldwide box office</h3>
+            <div class="tools">
+              <label class="select"><select id="franchise" aria-label="Film franchise"><option value="">All franchises</option></select><svg><use href="#down"/></svg></label>
+              <label class="select"><select id="film-sort" aria-label="Order films by"><option value="gross">Highest gross</option><option value="date">Release date</option></select><svg><use href="#down"/></svg></label>
+            </div>
+          </div>
+          <p class="chart-help">Select an underlined title to see comic sales in its release year.</p>
+          <ol id="films" aria-live="polite"><!--rinline film_html() --></ol>
+          <button class="all-btn" id="more-films" aria-expanded="false">Show all 25 films <svg><use href="#down"/></svg></button>
+        </div>
+        <p class="note">The chart preserves the study’s 2008–22 snapshot. Grosses may differ from final totals. <a href="analysis.html#films">View R plot</a> <a href="films.csv" download>Film data (CSV) <svg><use href="#download"/></svg></a></p>
+      </section>
+
+      <section class="chapter" id="methodology">
+        <h2>Behind the numbers</h2>
+        <div class="methods">
+          <details open><summary>Where did the data come from?<svg><use href="#plus"/></svg></summary>
+            <p>I used <a href="https://www.comichron.com/monthlycomicssales.html">Comichron</a> to group Marvel titles by character and month, then compared revenue and estimated units sold with film releases from <a href="https://www.the-numbers.com/movies/franchise/Marvel-Cinematic-Universe#tab=summary">The Numbers</a>. The film markers follow the franchise groups in the original report. Sixteen of the 25 releases fall within the sales timeline.</p>
+            <p>The sales charts cover January 2012 through August 2019. March 2017 is missing, so the lines break there. The rankings sum all 91 recorded months. A title may feature multiple characters, so the combined figures could count some sales twice.</p>
+          </details>
+          <details><summary>What do the dots and arrows show?<svg><use href="#plus"/></svg></summary>
+            <p>Each dot represents the leading character or team among the 15 groups in that month. The last year ends in August. The counts reflect months in first place, so a narrow lead counts just as much as a large one.</p>
+            <p>Each arrow starts at zero and shows the change in one group’s average monthly revenue. The release month belongs to the second period. The one-month and three-month comparisons use equally long periods. The full study uses every recorded month on each side of the release. All three views include reported zeroes.</p>
+          </details>
+          <details><summary>How did I measure the change?<svg><use href="#plus"/></svg></summary>
+            <p>For each premiere, I compared average monthly comic revenue for the featured character before and after the release. I then subtracted the same change for the other 14 characters pooled together. This is called a difference-in-differences estimate. The second period begins in the month the film opened.</p>
+            <p>All three original regressions used 929 observations. Using only rows with positive revenue reproduces their estimates and standard errors. The descriptive charts include the 436 zero-revenue entries. That difference matters for Avengers, which had two months at zero. R’s <code>confint()</code> calculates 95% intervals using the residual degrees of freedom. These intervals assume independent observations, which monthly sales may violate.</p>
+          </details>
+          <details><summary>What could explain the differences?<svg><use href="#plus"/></svg></summary>
+            <p>The method assumes the groups would have followed parallel trends without a film. Popularity, new comic series, prices and marketing could change those trends. Other characters also had films, and the two Avengers comparisons share many of the same months.</p>
+            <p>The window for <em>Endgame</em> ends just five months into the post-release period. The data cannot tell us which moviegoers bought comics or whether a change lasted.</p>
+          </details>
+          <details><summary>Can I inspect the data and code?<svg><use href="#plus"/></svg></summary>
+            <p>I built the original study in R with Plotly. The archived report includes the charts, model tables and R code. The original raw files and cleaning script are unavailable. The R build recovers the plotted data, fits all three models with <code>lm()</code>, and checks the estimates against the archived tables. The R notebook includes the code and five ggplot2 figures.</p>
+            <p><a href="report.html">Read the original report <svg><use href="#external"/></svg></a></p>
+          </details>
+        </div>
+        <div class="sources">
+          <a href="analysis.html">Read the R analysis <svg><use href="#arrow"/></svg></a>
+          <a href="analysis.R" download>Download R script <svg><use href="#download"/></svg></a>
+          <a href="report.html" target="_blank" rel="noopener">Original R report <svg><use href="#external"/></svg></a>
+          <a href="comic-sales.csv" download>Monthly sales (CSV) <svg><use href="#download"/></svg></a>
+          <a href="films.csv" download>Film data (CSV) <svg><use href="#download"/></svg></a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer><div class="wrap"><span>The Marvel Effect <b>/</b> Jihad Jammal</span><a href="#overview">Back to top <svg><use href="#arrow"/></svg></a></div></footer>
+
+  <dialog id="compare-dialog" aria-labelledby="compare-title">
+    <div class="dialog-head"><h2 id="compare-title">Compare characters</h2><button class="icon dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p>Choose any of the 15 characters to plot together.</p>
+    <div class="choice-tools"><span id="count" aria-live="polite"></span><button id="clear-choices">Clear selection</button></div>
+    <div id="choices"></div>
+    <div class="dialog-actions"><button id="defaults">Select all</button><button class="primary" id="apply">Apply</button></div>
+  </dialog>
+  <dialog id="chart-dialog" aria-label="Expanded sales chart"></dialog>
+</body>
+</html>

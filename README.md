@@ -2,23 +2,40 @@
 
 **Do Marvel movies sell more comics?**
 
-Jihad Jammal · Undergraduate research, March 2023 · R, Python, JavaScript and SVG
+Jihad Jammal · Undergraduate research, March 2023 · R, ggplot2, dplyr and R Markdown
 
-I tested whether monthly comic revenue rose after a character’s Marvel Cinematic Universe film opened. Across three releases, the results went in different directions. Spider-Man comics gained ground relative to other characters after *Homecoming*. Avengers comics lost ground after *Age of Ultron* and *Endgame*.
+I tested whether monthly comic revenue rose after a character’s Marvel Cinematic Universe film opened. Spider-Man comics gained ground relative to other characters after *Homecoming*. Avengers comics lost ground after *Age of Ultron* and *Endgame*.
 
-[View source](docs/index.html) · [Original R report](docs/report.html) · [Monthly sales](docs/comic-sales.csv) · [Film data](docs/films.csv)
+[R analysis](analysis.R) · [R Markdown notebook](analysis.Rmd) · [Site template](index.Rhtml) · [Original 2023 report](docs/report.html)
 
-![Monthly revenue for Spider-Man and Avengers comics from 2012 through 2019, with movie releases marked on the timeline](preview.png)
+## How I used R
+
+* **Data preparation** — Recover the 1,365 character-month records and 25 film entries from Plotly, check the date keys, reshape revenue and units with tidyr, and preserve the missing month.
+* **Analysis** — Use dplyr to calculate rankings and compare different release windows. Fit three difference-in-differences models with `lm()` and compute 95% confidence intervals with `confint()`.
+* **Visualization** — Create five ggplot2 figures, including a monthly leader calendar and 15 individual revenue panels. Each of the 15 series has a fixed named color. The original R report cycled through ten colors. The build verifies the first ten against the archive and gives the five repeats distinct shades.
+* **Publishing** — Use knitr to build the article, render the notebook and supply R-generated chart paths, tables and results to the interactive controls.
+
+![All 15 character series in the monthly sales explorer](preview.png)
 
 ## Explore the data
 
 Open `docs/index.html` in a modern browser. The site works offline and requires no build step. The repository’s `docs` folder is also ready to serve as a static site.
 
-* Compare up to five characters by revenue or estimated units sold. Hover, tap or use the arrow keys to read monthly values.
+* The calendar shows one dot for every recorded month. Switch between revenue and estimated units, then tap, hover or use the arrow keys to see individual months. The empty ring represents missing data.
+* In Premieres, compare the release month with the preceding month, compare the first three months from release with the previous three months, or use all available months on either side. The table gives the precise windows and rounded dollar values. Changes use unrounded means.
+* View all 15 series together, select any subset or expand the individual ggplot2 panels. Tap or use the arrow keys to read monthly values.
 * Switch between the full timeline and a single year. Film markers show releases associated with the selected characters.
 * Explore the character rankings and select a row to see that series in detail.
 * Select a film estimate to review the group means and compare changes.
 * Sort the box office chart by gross or release date. Underlined titles open the corresponding comic sales year.
+
+## What the time window changes
+
+Spider-Man led the sample in comic revenue in 19 of the 24 observed months immediately before *Homecoming*. Revenue fell 47.3% from June to July 2017, the release month. Comparing three months on each side gives a decline of 14.9%. Across the full sample, the 26 months from release onward averaged 40.7% more than the 65 earlier months. The film release does not explain this pattern on its own.
+
+![Average monthly revenue changes over the full study](release-comparison.png)
+
+The arrows compare one character’s sales over time, including zeroes. The model below also accounts for the change in the comparison group, using the positive-revenue sample. The two calculations answer different questions.
 
 ## Results
 
@@ -34,7 +51,7 @@ Each difference-in-differences model compares average monthly revenue for one ch
 
 For example, Spider-Man’s monthly average rose by about $508,000 after *Homecoming*. The comparison group’s average fell by roughly $63,000 over the same period. The difference between those changes was about $571,000.
 
-These associations have limits. The groups may have followed different underlying trends. Other releases, comic relaunches, prices, marketing and the short five-month post-release window for *Endgame* complicate causal interpretation. The approximate 95% intervals use the original model’s conventional standard errors. Correlation across months could make those intervals too narrow.
+These associations have limits. The groups may have followed different underlying trends. Other releases, comic relaunches, prices, marketing and the short five-month post-release window for *Endgame* complicate causal interpretation. The 95% intervals use the original models’ conventional standard errors and the t distribution with 925 residual degrees of freedom. Correlation across months could make those intervals too narrow.
 
 ## Sources and coverage
 
@@ -51,12 +68,22 @@ The film chart contains a selection of MCU titles. Sixteen releases fall within 
 
 The original R report contains Plotly traces, R code and regression tables. The raw inputs and separate cleaning script were absent from the repository. The archived [report](docs/report.html) preserves the original HTML byte for byte.
 
-Run the following command from the repository root with Python 3.9 or later.
+Open [The-Marvel-Effect.Rproj](The-Marvel-Effect.Rproj) in RStudio. The build was tested with R 4.5.3 and Pandoc 3.14. Use dplyr 1.1.1 or newer and ggplot2 3.5.0 or newer. Install packages once in the R console.
 
-```sh
-python3 scripts/extract.py
+```r
+install.packages(c("dplyr", "tidyr", "ggplot2", "scales", "knitr",
+                   "rmarkdown", "jsonlite", "htmltools", "svglite"))
 ```
 
-[The extraction script](scripts/extract.py) uses the Python standard library. It recovers the three sets of Plotly traces, checks the monthly dates and counts, reconstructs the four cell means for each regression and checks the estimates, standard errors and R² against the published tables. Keeping the 929 positive-revenue rows reproduces all three results. The other 436 rows remain available for descriptive analysis.
+Run `source("analysis.R")` for just the models and plots. To rebuild the project, run `source("build.R")` in RStudio or use the command below from the project root with Pandoc on the path.
 
-The script regenerates both CSV files and [data.js](docs/data.js). The interactive version uses semantic HTML, CSS and JavaScript with responsive SVG charts. Source Serif 4 and Inter are bundled locally with their [font licenses](docs/assets/fonts).
+```sh
+Rscript build.R
+```
+
+1. [scripts/extract.R](scripts/extract.R) reads the original Plotly series. [R/film-titles.csv](R/film-titles.csv) supplies film labels matched by date and franchise. The importer regenerates both CSVs.
+2. [analysis.R](analysis.R) checks coverage, builds the plots and verifies the models against all three original tables. The 929 positive-revenue observations reproduce the results. The other 436 rows remain in the descriptive charts.
+3. [R/site.R](R/site.R) and [index.Rhtml](index.Rhtml) generate the story, chart data, rankings, confidence intervals and film rows. [analysis.Rmd](analysis.Rmd) reads the analysis script directly so the displayed code stays in sync.
+4. Open [docs/index.html](docs/index.html) or [docs/analysis.html](docs/analysis.html) locally. The site uses JavaScript for resizing, selection, tooltips and animation. It needs no R server.
+
+The original 2023 study used R and Plotly. The new R scripts reconstruct the study from the archived report. Source Serif 4 and Inter are bundled with their [licenses](docs/assets/fonts).

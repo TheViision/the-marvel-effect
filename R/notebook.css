@@ -1,0 +1,21 @@
+body{max-width:890px;margin:52px auto 80px;padding:0 5%;font:17px/1.57 Georgia,serif;color:#1b1c1f}
+h1,h2{letter-spacing:-.035em;line-height:1.1}
+h1{font-size:clamp(38px,6vw,62px);margin:0}
+h2{margin-top:52px;font-size:30px;border-top:1px solid #bfc4ca;padding-top:22px}
+h3,h4,.subtitle,.author,a,table{font-family:system-ui,sans-serif}
+.subtitle,.author{font-size:16px;margin:5px 0;color:#4c5055}
+a{color:#115b91;font-size:14px;text-underline-offset:3px}
+pre,pre.sourceCode,div.sourceCode{background:#f5f6f8}
+pre{padding:16px;overflow:auto;border-left:3px solid #d62728}
+code{font:13px/1.55 Menlo,monospace}
+pre code{display:block;min-width:max-content}
+img,svg{display:block;max-width:100%;height:auto;margin:20px auto}
+table{font-variant-numeric:tabular-nums;font-size:clamp(11px,1.55vw,14px);border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid #dadde1;padding:8px 5px}
+@media(max-width:550px){pre{padding:9px}body{margin-top:28px}td,th{padding:6px 2px}}
+
+@media(max-width:740px){
+  .figure, p:has(> img:only-child){overflow-x:auto}
+  img{min-width:695px}
+  pre code{white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+}
